@@ -1,0 +1,10 @@
+{
+  "name": "kr-public-data-kit",
+  "displayName": "Korean Public Data Kit (data.go.kr)",
+  "version": "0.1.0",
+  "description": "License-first workflow for Korean public data: checks 이용허락범위 / 공공누리 types before use, generates dependency-free Python or Node clients that read the key from an env var, and scans projects for committed keys. Not affiliated with data.go.kr.",
+  "author": { "name": "agent-income-lab" },
+  "license": "MIT",
+  "keywords": ["korea", "public-data", "data.go.kr", "공공데이터", "공공누리", "kogl", "license", "api-client"],
+  "network": { "hosts": ["www.data.go.kr"] }
+}

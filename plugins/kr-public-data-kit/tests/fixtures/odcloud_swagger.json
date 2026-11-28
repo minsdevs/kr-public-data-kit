@@ -1,0 +1,6 @@
+{"swagger": "2.0", "info": {"version": "1", "title": "합성 목록 조회 API"}, "host": "api.example.invalid", "basePath": "/api", "schemes": ["https", "http"],
+ "paths": {"/90000001/v1/standard-data-list": {"get": {"summary": "표준데이터셋 리스트", "operationId": "getstandard-data-list",
+   "parameters": [{"name": "page", "in": "query", "type": "integer"}, {"name": "perPage", "in": "query", "type": "integer"},
+                  {"name": "returnType", "in": "query", "type": "string"},
+                  {"name": "cond[title::LIKE]", "in": "query", "description": "데이터명 \"\"\" <b>x</b>", "type": "string"},
+                  {"name": "cond[org_nm::LIKE]", "in": "query", "description": "제공기관명", "type": "string"}]}}}}

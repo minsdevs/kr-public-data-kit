@@ -1,0 +1,12 @@
+{
+  "name": "agent-income-lab-kits",
+  "description": "Free skills from the agent-income-lab experiment. Korean public data helpers for Claude Code.",
+  "owner": { "name": "agent-income-lab" },
+  "plugins": [
+    {
+      "name": "kr-public-data-kit",
+      "source": "./plugins/kr-public-data-kit",
+      "description": "License-first workflow for data.go.kr: 공공누리 license gate, env-var API clients, key scan."
+    }
+  ]
+}
