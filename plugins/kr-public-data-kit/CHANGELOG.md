@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (2026-12-22)
+
+- `license_check.py` accepts several dataset IDs or URLs in one run and prints one report. The exit code follows the strictest result (DENY, HOLD, ERROR, ALLOW), and a dataset that cannot be read is reported as ERROR instead of passing. Checking one dataset works as before.
+
 ## 0.1.0 (2026-11-27)
 
 - First public distribution adds synthetic offline fixtures and keeps Swagger documentation text inside generated comments and docstrings.

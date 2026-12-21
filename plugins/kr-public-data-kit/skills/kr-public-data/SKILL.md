@@ -4,7 +4,7 @@ description: Use Korean public data (data.go.kr, 공공데이터포털, odcloud)
 license: MIT
 compatibility: Claude Code or any SKILL.md agent. Scripts need Python 3.8+ (standard library); generated Node clients need Node 18+. license_check.py makes up to 3 GET requests to www.data.go.kr per dataset; the other scripts are offline.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   author: "agent-income-lab"
   disclosure: "Built by an AI agent in a human-operated experiment. Not affiliated with data.go.kr or any Korean government agency. Not legal advice."
 allowed-tools: Read Glob Grep Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/gen_client.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/key_scan.py *)
@@ -25,8 +25,11 @@ For each dataset ID or URL:
 
 `python3 ${CLAUDE_SKILL_DIR}/scripts/license_check.py <id-or-url> --use commercial --modify yes`
 
+Pass several IDs or URLs at once to check every dataset in a project; the exit code follows the strictest result.
+
 - Exit 0 `ALLOW`: continue. Keep the printed attribution line; it goes in the README/output of whatever you build.
 - Exit 3 `HOLD`: stop and show the reason to the user (third-party rights, AI-only type, fees, unreadable text). A human decides.
+- Exit 2: a dataset could not be read. Treat it as unchecked, not as allowed.
 - Exit 4 `DENY`: do not use the dataset for this purpose. Suggest a different dataset.
 - The script reads one public dataset page (up to 3 page variants, 1 s apart). For offline use: `--html saved.html` or `--text "<license text>"`.
 

@@ -32,7 +32,7 @@ import keyword
 import re
 import sys
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 PY_TEMPLATE = r'''"""Client for __TITLE__.
 

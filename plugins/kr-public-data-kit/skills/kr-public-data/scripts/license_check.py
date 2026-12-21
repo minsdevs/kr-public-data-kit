@@ -34,7 +34,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 USER_AGENT = "kr-public-data-kit/%s (license check; single page fetch)" % VERSION
 PAGE_VARIANTS = ("openapi.do", "fileData.do", "standard.do")
 
@@ -241,16 +241,74 @@ def render(result):
     return "\n".join(lines)
 
 
+EXIT_CODES = {"ALLOW": 0, "HOLD": 3, "DENY": 4}
+
+
+def build_result(info, use, modify, with_attribution=True):
+    result = classify(info.get("license_text") or "", use=use, modify=modify)
+    for key in ("dataset_name", "dataset_id", "provider", "page_url", "license_url", "date_modified", "free"):
+        if info.get(key) is not None:
+            result[key] = info[key]
+    if with_attribution:
+        result["attribution_line"] = attribution_line(info)
+    result["checked_at"] = time.strftime("%Y-%m-%d")
+    return result
+
+
+def check_many(refs, use, modify, fetcher=fetch, pause=1.0):
+    """Check several datasets. A dataset that cannot be read becomes an ERROR row, not a pass."""
+    results = []
+    for i, ref in enumerate(refs):
+        if i:
+            time.sleep(pause)
+        try:
+            result = build_result(lookup(ref, fetcher=fetcher, pause=pause), use, modify)
+        except (FetchError, ValueError) as exc:
+            result = {"verdict": "ERROR", "error": str(exc)}
+        result["ref"] = ref
+        results.append(result)
+    return results
+
+
+def batch_exit_code(results):
+    """The strictest outcome wins: DENY (4), then HOLD (3), then ERROR (2), then ALLOW (0)."""
+    verdicts = {r["verdict"] for r in results}
+    for verdict, code in (("DENY", 4), ("HOLD", 3), ("ERROR", 2)):
+        if verdict in verdicts:
+            return code
+    return 0
+
+
+def render_many(results):
+    counts = ", ".join("%s %d" % (v, sum(r["verdict"] == v for r in results))
+                       for v in ("ALLOW", "HOLD", "DENY", "ERROR"))
+    blocks = ["Checked %d datasets: %s" % (len(results), counts)]
+    for r in results:
+        if r["verdict"] == "ERROR":
+            blocks.append("[%s] could not be checked: %s" % (r["ref"], r["error"]))
+        else:
+            blocks.append("[%s]\n%s" % (r["ref"], render(r)))
+    return "\n\n".join(blocks)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="License gate for data.go.kr datasets (공공누리/KOGL).")
-    ap.add_argument("ref", nargs="?", help="dataset ID (e.g. 15077093) or data.go.kr dataset URL")
+    ap.add_argument("ref", nargs="*",
+                    help="one or more dataset IDs (e.g. 15077093) or data.go.kr dataset URLs")
     ap.add_argument("--text", help="license string to classify (no network)")
     ap.add_argument("--html", help="saved dataset page HTML to read (no network)")
     ap.add_argument("--use", choices=["commercial", "noncommercial"], default="commercial")
     ap.add_argument("--modify", choices=["yes", "no"], default="yes",
                     help="will you transform, filter or combine the data? (default yes)")
-    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--json", action="store_true",
+                    help="print JSON (an object for one dataset, a list for several)")
     args = ap.parse_args(argv)
+    modify = args.modify == "yes"
+
+    if len(args.ref) > 1 and not (args.text or args.html):
+        results = check_many(args.ref, args.use, modify)
+        print(json.dumps(results, ensure_ascii=False, indent=2) if args.json else render_many(results))
+        return batch_exit_code(results)
 
     info = {}
     try:
@@ -260,25 +318,16 @@ def main(argv=None):
             with open(args.html, encoding="utf-8", errors="replace") as fh:
                 info = dataset_info_from_html(fh.read())
         elif args.ref:
-            info = lookup(args.ref)
+            info = lookup(args.ref[0])
         else:
             ap.error("give a dataset ID/URL, --html or --text")
     except (FetchError, ValueError, OSError) as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2
 
-    result = classify(info.get("license_text") or "", use=args.use, modify=args.modify == "yes")
-    for key in ("dataset_name", "dataset_id", "provider", "page_url", "license_url", "date_modified", "free"):
-        if info.get(key) is not None:
-            result[key] = info[key]
-    if not args.text:
-        result["attribution_line"] = attribution_line(info)
-    result["checked_at"] = time.strftime("%Y-%m-%d")
-    if args.json:
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-    else:
-        print(render(result))
-    return {"ALLOW": 0, "HOLD": 3, "DENY": 4}[result["verdict"]]
+    result = build_result(info, args.use, modify, with_attribution=not args.text)
+    print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else render(result))
+    return EXIT_CODES[result["verdict"]]
 
 
 if __name__ == "__main__":

@@ -94,6 +94,29 @@ class LicenseTests(unittest.TestCase):
             self.assertEqual(license_check.main(["--html", os.path.join(FIX, "dataset_thirdparty.html"), "--json"]), 3)
             self.assertEqual(license_check.main(["--html", os.path.join(FIX, "dataset_nojsonld.html")]), 4)
 
+    def test_batch_reports_each_dataset_and_strictest_exit(self):
+        def page(name):
+            with open(os.path.join(FIX, name), encoding="utf-8") as fh:
+                return fh.read()
+
+        def fetcher(url):
+            if "/11111111/" in url:
+                return page("dataset_free.html")
+            if "/22222222/" in url:
+                return page("dataset_thirdparty.html")
+            raise license_check.FetchError("offline")
+
+        check = lambda refs: license_check.check_many(refs, "commercial", True, fetcher=fetcher, pause=0)
+        results = check(["11111111", "22222222", "33333333", "not-an-id"])
+        self.assertEqual([r["verdict"] for r in results], ["ALLOW", "HOLD", "ERROR", "ERROR"])
+        self.assertEqual(license_check.batch_exit_code(results), 3)
+        self.assertEqual(license_check.batch_exit_code(check(["11111111", "33333333"])), 2)
+        self.assertEqual(license_check.batch_exit_code(check(["11111111"])), 0)
+        self.assertEqual(license_check.batch_exit_code(results + [{"verdict": "DENY"}]), 4)
+        text = license_check.render_many(results)
+        self.assertIn("Checked 4 datasets: ALLOW 1, HOLD 1, DENY 0, ERROR 2", text)
+        self.assertIn("[33333333] could not be checked", text)
+
 
 class MockHandler(http.server.BaseHTTPRequestHandler):
     seen_keys = []

@@ -22,6 +22,14 @@ python3 -m py_compile catalog.py
 
 The first command prints **ALLOW** for the supplied example page. The second creates a Python client in the current folder. For a real dataset, check its current license with `license_check.py <dataset-id>` and generate the client from the provider's official API specification. Confirm that the client's `BASE_URL` uses HTTPS and points to that provider before supplying your key through `DATA_GO_KR_SERVICE_KEY`.
 
+## Check several datasets at once
+
+```sh
+python3 skills/kr-public-data/scripts/license_check.py 15111774 15129394 15059094 --use commercial --modify yes
+```
+
+This prints one report for all three. The exit code follows the strictest result: 4 for DENY, 3 for HOLD, 2 if a dataset could not be read, 0 only when every dataset is ALLOW.
+
 ## Install in Claude Code
 
 Run these commands inside Claude Code to install from GitHub:
@@ -51,7 +59,15 @@ For a local copy, start `claude --plugin-dir .` from the plugin directory. To in
 공공데이터포털(data.go.kr) 데이터를 쓸 때 **이용허락범위 확인 → 인증키 관리 → 클라이언트 코드** 순서를 강제하는 Claude Code 플러그인입니다.
 
 - `license_check.py`: 데이터셋 페이지의 이용허락범위(제한 없음, 공공누리 제0~4유형, 제3자 권리 포함, AI유형)를 읽어 상업적 이용·변경 여부에 맞춰 허용(ALLOW)/보류(HOLD)/불가(DENY)를 판정하고 출처 표기 문구를 만듭니다.
+  데이터셋 번호를 여러 개 넣으면 한 번에 점검하고, 종료 코드는 가장 엄격한 결과를 따릅니다.
 - `gen_client.py`: 표준 라이브러리만 쓰는 Python 또는 Node 18+ 클라이언트를 만듭니다. 인증키는 환경변수에서 읽고(Encoding/Decoding 키 모두 가능), 한 번만 인코딩하며, 오류 메시지에서 가립니다. 포털 오류코드(20·22·23·30·31 등)를 예외로 구분하고 일시 오류만 재시도합니다.
 - `key_scan.py`: 코드·노트북·설정 파일에 들어간 인증키를 찾아 가린 채로 보여 주고, `.env`가 git에서 제외되지 않았으면 경고합니다.
 
 법률 자문이 아니며, 데이터 안의 개인정보 여부는 따로 확인해야 합니다. 공공데이터포털과 관계없는 개인 실험 프로젝트이며 AI 에이전트가 만들었습니다.
+
+---
+
+## Related, from the same maintainer
+
+- Free: [guides to Korean public data in English](https://kr-public-data-guides.pages.dev/) and a [Korean–English cosmetic ingredient name dataset](https://www.kaggle.com/datasets/minsgpu/korean-cosmetic-ingredient-names).
+- Paid: [Korean Public API First Import Lab](https://minstrel7.gumroad.com/l/yfdjx) ($9), a separate practice download. The plugin is complete without it.
